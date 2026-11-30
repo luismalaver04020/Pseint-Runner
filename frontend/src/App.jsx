@@ -40,6 +40,7 @@ function Inner() {
   // Decide a qué pantalla va cada rol al iniciar sesión (o al actualizar el estado).
   const entrar = () => {
     if (!usuario) { setPantalla('login'); return; }
+    if (esDemo) { setPantalla('mapa'); return; }
     if (cuentaEliminada || perfil?.cuenta === 'suspendido') { logout(); setPantalla('login'); return; }
     if (!perfil?.nombres || !perfil?.apellidos || !perfil?.fechaNacimiento || !perfil?.genero) { setPantalla('perfil-completar'); return; }
     if (esStaff) { setPantalla('panel'); return; }
@@ -95,7 +96,7 @@ function Inner() {
       onRanking={() => setPantalla('ranking')}
       onSiguienteNivel={(zonaId) => { setZona(zonaId); setPantalla('juego'); }}
     />;
-    if (pantalla === 'mapa' || juegoSinDificultad) return <Mapa onIniciar={() => setPantalla('juego')} onRanking={() => setPantalla('ranking')} onAvatar={() => setPantalla('avatar')} onPerfil={() => setPantalla('perfil')} onLogout={pedirSalir} onPanel={esStaff ? () => setPantalla('panel') : undefined} />;
+    if (pantalla === 'mapa' || juegoSinDificultad) return <Mapa demo={esDemo} onIniciar={() => setPantalla('juego')} onRanking={() => setPantalla('ranking')} onAvatar={() => setPantalla('avatar')} onPerfil={() => setPantalla('perfil')} onLogout={pedirSalir} onPanel={esStaff ? () => setPantalla('panel') : undefined} />;
     if (pantalla === 'ranking')  return <Ranking onVolver={() => setPantalla('mapa')} />;
     return null;
   };

@@ -23,13 +23,13 @@ const PIN_POS = {
   ciudad:  { x: 51, y: 50 },  // parque central
 };
 
-export default function Mapa({ onIniciar, onRanking, onAvatar, onPerfil, onLogout, onPanel }) {
+export default function Mapa({ onIniciar, onRanking, onAvatar, onPerfil, onLogout, onPanel, demo = false }) {
   const { usuario, avatar, dificultad, setDificultad, setZona, estaDesbloqueada } = useStore();
-  const [guiaAbierta, setGuiaAbierta] = useState(() => sessionStorage.getItem('pseint-runner-guia-v1') !== 'vista');
+  const [guiaAbierta, setGuiaAbierta] = useState(() => !demo && sessionStorage.getItem('pseint-runner-guia-v1') !== 'vista');
   const [tutorialPaso, setTutorialPaso] = useState(0);
   // La dificultad vive en el store (null hasta que el jugador elige); no hay valor por defecto.
   const difElegida = esDificultadValida(dificultad);
-  const primeraZonaDisponible = ZONAS_ORDEN.find((id) => estaDesbloqueada(id));
+  const primeraZonaDisponible = ZONAS_ORDEN[0];
   const [aviso, setAviso] = useState('');
   const [sacudir, setSacudir] = useState(false);
   const [checkpoint, setCheckpoint] = useState(null);
@@ -41,6 +41,7 @@ export default function Mapa({ onIniciar, onRanking, onAvatar, onPerfil, onLogou
   const [tourArrow, setTourArrow] = useState('');
   useEffect(() => { if (!sacudir) return undefined; const t = setTimeout(() => setSacudir(false), 600); return () => clearTimeout(t); }, [sacudir]);
   useEffect(() => {
+    if (demo) return undefined;
     let vigente = true;
     obtenerCheckpointDisponible()
       .then((guardado) => { if (vigente) setCheckpoint(guardado || null); })
@@ -49,7 +50,7 @@ export default function Mapa({ onIniciar, onRanking, onAvatar, onPerfil, onLogou
         if (vigente) setErrorCheckpoint(true);
       });
     return () => { vigente = false; };
-  }, []);
+  }, [demo]);
 
   useEffect(() => {
     if (!tutorialPaso) return;
@@ -102,7 +103,7 @@ export default function Mapa({ onIniciar, onRanking, onAvatar, onPerfil, onLogou
     onIniciar();
   };
 
-  const zonasAbiertas = ZONAS_ORDEN.filter((id) => estaDesbloqueada(id)).length;
+  const zonasAbiertas = demo ? 1 : ZONAS_ORDEN.filter((id) => estaDesbloqueada(id)).length;
   const pasosTour = [
     { targetId: 'guia-dificultad', titulo: 'Elige la dificultad', texto: 'Aquí decides el tipo de reto: Fácil usa preguntas de opción múltiple, Intermedio mezcla preguntas y código, y Difícil se centra en ejercicios de PSeInt.' },
     { targetId: 'guia-zona-principal', titulo: 'Escoge una zona del mapa', texto: `Este pin señala ${ZONAS[primeraZonaDisponible]?.nombre}, tu primera zona disponible. Las zonas se desbloquean al completar las anteriores. Pulsa Siguiente para continuar el recorrido.` },
@@ -201,7 +202,7 @@ export default function Mapa({ onIniciar, onRanking, onAvatar, onPerfil, onLogou
     }}>
       <div className="mapa-top-bar">
         <span className="mapa-title">🗺️ ELIGE TU ZONA</span>
-        <span className="mapa-user">👤 {usuario}</span>
+        <span className="mapa-user">{demo ? '👀 MODO DEMO' : `👤 ${usuario}`}</span>
       </div>
 
       <div className="mapa-stage">
@@ -217,7 +218,7 @@ export default function Mapa({ onIniciar, onRanking, onAvatar, onPerfil, onLogou
 
           {ZONAS_ORDEN.map((id) => {
             const z = ZONAS[id];
-            const unlocked = estaDesbloqueada(id);
+            const unlocked = demo ? id === ZONAS_ORDEN[0] : estaDesbloqueada(id);
             const pos = PIN_POS[id];
             return (
               <button
@@ -238,12 +239,12 @@ export default function Mapa({ onIniciar, onRanking, onAvatar, onPerfil, onLogou
       </div>
 
       <div className="mapa-side">
-        <div id="guia-progreso" className={`mapa-perfil${esObjetivoTour('guia-progreso') ? ' tutorial-target' : ''}`} aria-label="Tu progreso">
+        {demo ? <div className="mapa-perfil" aria-label="Modo demo"><div className="mapa-perfil-top"><span className="mapa-perfil-avatar" aria-hidden="true">👀</span><b>Prueba un nivel</b></div><div className="mapa-perfil-prog"><span>Zona disponible</span><b>{ZONAS[ZONAS_ORDEN[0]].nombre}</b></div></div> : <div id="guia-progreso" className={`mapa-perfil${esObjetivoTour('guia-progreso') ? ' tutorial-target' : ''}`} aria-label="Tu progreso">
           <div className="mapa-perfil-top"><span className="mapa-perfil-avatar" aria-hidden="true">👤</span><b title={usuario}>{usuario}</b></div>
           <div className="mapa-perfil-prog"><span>Zonas desbloqueadas</span><b>{zonasAbiertas}/{ZONAS_ORDEN.length}</b></div>
           <div className="mapa-perfil-barra" role="progressbar" aria-valuemin={0} aria-valuemax={ZONAS_ORDEN.length} aria-valuenow={zonasAbiertas}><div style={{ width: `${(zonasAbiertas / ZONAS_ORDEN.length) * 100}%` }} /></div>
-        </div>
-        {checkpoint && (
+        </div>}
+        {!demo && checkpoint && (
           <section id="guia-partida" className={`mapa-checkpoint${esObjetivoTour('guia-partida') ? ' tutorial-target' : ''}`} aria-label="Partida guardada disponible">
             <strong>Partida guardada</strong>
             <span>{checkpoint.zone_name || ZONAS[checkpoint.zone_code]?.nombre} · {checkpoint.difficulty_name || checkpoint.difficulty_code}</span>
@@ -270,17 +271,17 @@ export default function Mapa({ onIniciar, onRanking, onAvatar, onPerfil, onLogou
           </div>
         </div>
         <div className="mapa-extra-btns">
-          <button id="guia-como-jugar" className={`map-btn${esObjetivoTour('guia-como-jugar') ? ' tutorial-target' : ''}`} onClick={()=>setGuiaAbierta(true)}>CÓMO JUGAR</button>
+          {!demo && <button id="guia-como-jugar" className={`map-btn${esObjetivoTour('guia-como-jugar') ? ' tutorial-target' : ''}`} onClick={()=>setGuiaAbierta(true)}>CÓMO JUGAR</button>}
           {onPanel && <button className="map-btn" onClick={onPanel}>🧑‍🏫 PANEL</button>}
-          <button id="guia-ranking" className={`map-btn${esObjetivoTour('guia-ranking') ? ' tutorial-target' : ''}`} onClick={onRanking}>🏆 RANKING</button>
-          {onPerfil && <button id="guia-perfil" className={`map-btn${esObjetivoTour('guia-perfil') ? ' tutorial-target' : ''}`} onClick={onPerfil}>👤 PERFIL</button>}
-          <button id="guia-avatar" className={`map-btn${esObjetivoTour('guia-avatar') ? ' tutorial-target' : ''}`} onClick={onAvatar}>🧑 AVATAR</button>
+          {!demo && <button id="guia-ranking" className={`map-btn${esObjetivoTour('guia-ranking') ? ' tutorial-target' : ''}`} onClick={onRanking}>🏆 RANKING</button>}
+          {!demo && onPerfil && <button id="guia-perfil" className={`map-btn${esObjetivoTour('guia-perfil') ? ' tutorial-target' : ''}`} onClick={onPerfil}>👤 PERFIL</button>}
+          {!demo && <button id="guia-avatar" className={`map-btn${esObjetivoTour('guia-avatar') ? ' tutorial-target' : ''}`} onClick={onAvatar}>🧑 AVATAR</button>}
           <button id="guia-salir" className={`map-btn map-btn-out${esObjetivoTour('guia-salir') ? ' tutorial-target' : ''}`} onClick={onLogout}>⬅ SALIR</button>
         </div>
       </div>
 
       <div className="mapa-info-bar">
-        {hayBloqueadas
+        {demo ? <span>La demo permite jugar solo la primera zona.</span> : hayBloqueadas
           ? <span>🔒 Completa cada zona en orden para desbloquear la siguiente.</span>
           : <span> ¡Todas las zonas desbloqueadas!</span>}
       </div>

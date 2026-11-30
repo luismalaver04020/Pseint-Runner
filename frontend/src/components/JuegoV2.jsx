@@ -306,18 +306,18 @@ function FeedbackPartida({ sessionId }) {
   );
 }
 
-function FinJuego({ fin, dificultad, zonaId, onReintentar, onMapa, onRanking, onSiguienteNivel, vistaLlegada }) {
+function FinJuego({ fin, dificultad, zonaId, onReintentar, onMapa, onRanking, onSiguienteNivel, vistaLlegada, demo = false }) {
   const { unlockZona } = useStore();
   const win = fin.tipo === 'win';
   const zonaIdx = ZONAS_ORDEN.indexOf(zonaId) + 1;
   const esUltima = zonaId === ZONAS_ORDEN[ZONAS_ORDEN.length - 1];
   const siguienteZona = esUltima ? null : ZONAS[ZONAS_ORDEN[zonaIdx]];
-  const irSiguiente = win && !esUltima && !vistaLlegada && !!onSiguienteNivel;
+  const irSiguiente = win && !esUltima && !vistaLlegada && !demo && !!onSiguienteNivel;
 
   useEffect(() => {
     if (vistaLlegada) return;
     registrarPartida({ zona: zonaId, dificultad, puntaje: fin.score, resultado: win ? 'ganó' : 'perdió' });
-    if (win) unlockZona(zonaId);
+    if (win && !demo) unlockZona(zonaId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -326,7 +326,7 @@ function FinJuego({ fin, dificultad, zonaId, onReintentar, onMapa, onRanking, on
       <div className={`fin-box${win ? ' victory-modal' : ''}`}>
         <div className="fin-stars">{win ? (esUltima ? '🏆 ✨ 🏆' : '🏁 ✨ 🏁') : '💀'}</div>
         <div className={`fin-title ${win?'win':'lose'}`}>{win ? '¡FELICIDADES!' : 'GAME OVER'}</div>
-        {win && <div className="fin-message">{esUltima
+        {win && <div className="fin-message">{demo ? '¡Terminaste el nivel de prueba!' : esUltima
           ? 'Superaste todos los niveles. ¡Completaste la aventura!'
           : `Pasaste a la siguiente zona: ${siguienteZona?.nombre || 'siguiente nivel'}.`}</div>}
         <div className="fin-stats">
@@ -334,7 +334,7 @@ function FinJuego({ fin, dificultad, zonaId, onReintentar, onMapa, onRanking, on
           Dificultad: <b>{DIFICULTAD_CONFIG[dificultad]?.label}</b><br/>
           Puntaje: <b>{fin.score}</b> / 1000
           {win && <><br/>Corazones: <b>{fin.hearts}</b></>}
-          {win && !esUltima && <><br/><span style={{color:'#9de5b2'}}>🔓 Zona desbloqueada</span></>}
+          {win && !esUltima && !demo && <><br/><span style={{color:'#9de5b2'}}>🔓 Zona desbloqueada</span></>}
         </div>
         <FeedbackPartida sessionId={fin.sessionId} />
         <div className="fin-btns">
@@ -344,7 +344,7 @@ function FinJuego({ fin, dificultad, zonaId, onReintentar, onMapa, onRanking, on
             </button>
           ) : <button className="btn btn-g" onClick={onReintentar}>↺ REINTENTAR</button>}
           {!win && <button className="btn btn-b" onClick={onMapa}>🗺️ MAPA</button>}
-          <button className="btn btn-b" onClick={onRanking}>🏆 RANKING</button>
+          {!demo && <button className="btn btn-b" onClick={onRanking}>🏆 RANKING</button>}
         </div>
       </div>
     </div>
@@ -417,7 +417,7 @@ export default function JuegoV2({ onMapa, onRanking, onSiguienteNivel, puntajeIn
 
         {/* Fin de juego */}
         {finJuego && (
-          <FinJuego fin={finJuego} dificultad={dificultad} zonaId={zona||'rocosa'} vistaLlegada={vistaLlegada}
+          <FinJuego fin={finJuego} dificultad={dificultad} zonaId={zona||'rocosa'} vistaLlegada={vistaLlegada} demo={modoDemo}
             onReintentar={reintentar} onMapa={onMapa} onRanking={onRanking} onSiguienteNivel={onSiguienteNivel} />
         )}
 
