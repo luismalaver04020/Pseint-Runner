@@ -13,6 +13,9 @@ function RevivalModal({ reto, onEnviar, onRendirse }) {
   const [error, setError] = useState('');
   const [evaluando, setEvaluando] = useState(false);
   const esOpcion = reto.tipo === 'opcion';
+  useEffect(() => {
+    setCode(esOpcion ? '' : 'Algoritmo MiPrograma\n\nFinAlgoritmo');
+  }, [esOpcion, reto.question_id, reto.id, reto.texto]);
 
   const submit = async () => {
     if (evaluando || fb) return;
@@ -63,7 +66,7 @@ function RevivalModal({ reto, onEnviar, onRendirse }) {
         ) : (
           <>
             <textarea className="revival-ta" value={code} onChange={e=>setCode(e.target.value)}
-              placeholder="Escribe tu pseudocódigo PSeInt aquí..." rows={5} disabled={evaluando || !!fb} />
+              aria-label="Código PSeInt. Completa las instrucciones entre Algoritmo y FinAlgoritmo" rows={5} disabled={evaluando || !!fb} />
             {error && <div className="q-fb error" role="alert">{error}</div>}
             {fb && <div className={`q-fb ${fb.ok?'ok':'no'}`} style={{ whiteSpace:'pre-wrap' }}>{fb.msg}</div>}
             <div className="revival-btns">
