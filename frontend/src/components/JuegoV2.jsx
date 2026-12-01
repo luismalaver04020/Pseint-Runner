@@ -112,6 +112,10 @@ function PreguntaModal({
 
   const opciones = pregunta.opciones || [];
 
+  useEffect(() => {
+    setCodigo(esCodigo ? 'Algoritmo MiPrograma\n\nFinAlgoritmo' : '');
+  }, [esCodigo, pregunta.question_id, pregunta.id, textoPregunta]);
+
   const renderDetalleCodigo = () => {
     if (feedback?.status !== 'no') return null;
     const fallidosVisibles = (feedback.casos || []).filter((caso) => caso.visible && !caso.paso);
@@ -190,7 +194,7 @@ function PreguntaModal({
                 className="q-code-ta"
                 value={codigo}
                 onChange={(e) => setCodigo(e.target.value)}
-                placeholder="Escribe tu pseudocódigo PSeInt aquí..."
+                aria-label="Código PSeInt. Completa las instrucciones entre Algoritmo y FinAlgoritmo"
                 rows={7}
                 autoFocus
               />
